@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PP Auto Trader V2 — Deriv Paper Trading</title>
+<style>
+:root{color-scheme:dark;--bg:#08131f;--panel:#102235;--line:#25435a;--muted:#9bb0c3;--teal:#4de0c1;--green:#36d399;--red:#fb7185;--amber:#fbbf24}*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07111c,#0d1e30 55%,#08131f);font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:#eaf3fa}.wrap{max-width:1080px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}.brand{font-weight:800;letter-spacing:.08em}.brand span{color:var(--teal)}.pill{border:1px solid #286b60;color:#85f3d7;background:#123b38;padding:7px 11px;border-radius:999px;font-size:12px}.pill.bad{border-color:#7a3a4a;color:#fda4b4;background:#3a1a24}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.panel{background:linear-gradient(160deg,#12283b,#0e2031);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 12px 32px #0002}.k{color:var(--muted);font-size:12px}.v{font-size:25px;font-weight:750;margin-top:6px}.teal{color:var(--teal)}.layout{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.controls{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #31516a;background:#091927;color:#fff;font:inherit}button{border:0;border-radius:11px;padding:12px 16px;font-weight:750;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}.start{background:var(--teal);color:#06201d}.stop{background:#642b3c;color:#ffe5eb}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.status{font-size:13px;color:var(--muted);margin-top:12px}.table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}.table th,.table td{text-align:left;padding:10px 7px;border-bottom:1px solid #244157}.table th{color:var(--muted);font-weight:500}.up{color:var(--green)}.down{color:var(--red)}.flat{color:var(--amber)}.note{font-size:12px;color:var(--muted);line-height:1.5}.log{max-height:230px;overflow:auto;font-size:12px;color:#bfd0df}.log div{padding:7px 0;border-bottom:1px solid #1d374b}.wide{grid-column:1/-1}.foot{margin:16px 2px;color:var(--muted);font-size:12px;line-height:1.55}.tablewrap{overflow-x:auto}@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.wrap{padding:14px}.v{font-size:22px}.controls{grid-template-columns:1fr}}
+</style></head><body><main class="wrap">
+<header class="top"><div><div class="brand">PP <span>AUTO TRADER</span> V2</div><div class="k">Deriv market scanner · Forex + Synthetic Indices</div></div><div class="pill">DEMO / PAPER TRADING ONLY</div></header>
+<section class="grid"><div class="panel"><div class="k">PAPER BALANCE</div><div class="v" id="balance">$1,000.00</div></div><div class="panel"><div class="k">PAPER P/L</div><div class="v teal" id="pnl">$0.00</div></div><div class="panel"><div class="k">PAPER TRADES</div><div class="v" id="trades">0 / 5</div></div><div class="panel"><div class="k">WIN RATE</div><div class="v" id="winrate">—</div></div></section>
+<section class="layout"><div class="panel"><div class="top"><div><b>Market scanner</b><div class="k">Live public quotes from Deriv · no account login</div></div><div class="pill bad" id="connection">CONNECTING…</div></div>
+<div class="controls" style="margin-top:15px">
+<div><label for="market">Market group</label><select id="market"><option value="synthetic">Synthetic Indices</option><option value="forex">Forex</option><option value="both">Both</option></select></div>
+<div><label for="symbol">Instrument</label><select id="symbol"><option>Loading symbols…</option></select></div>
+<div><label for="stake">Paper stake (USD)</label><input id="stake" type="number" min="0.35" step="0.01" value="1"></div>
+<div><label for="maxtrades">Maximum paper trades</label><input id="maxtrades" type="number" min="1" max="100" value="5"></div>
+<div><label for="stoploss">Stop after paper loss (USD)</label><input id="stoploss" type="number" min="0" step="0.01" value="10"></div>
+<div><label for="target">Stop after paper profit (USD)</label><input id="target" type="number" min="0" step="0.01" value="10"></div></div>
+<div class="row"><button class="start" id="start">▶ START SCANNER</button><button class="stop" id="stop">■ STOP</button><button id="reset" style="background:#263e52;color:#eaf3fa">RESET PAPER STATS</button></div>
+<div class="status" id="status" role="status">Connecting to public market data…</div>
+<div class="tablewrap"><table class="table"><thead><tr><th>Instrument</th><th>Latest quote</th><th>Signal</th><th>Trend</th></tr></thead><tbody id="quotes"><tr><td colspan="4" class="k">Waiting for market data…</td></tr></tbody></table></div></div>
+<div class="panel"><b>Paper trade monitor</b><p class="note">Signals use a short/long moving-average crossover on recent ticks. A paper trade opens when the signal changes to OVER or UNDER and settles after 5 ticks. This is an educational test rule, not a proven strategy or a prediction of future prices.</p>
+<div class="grid" style="grid-template-columns:repeat(3,1fr);margin:12px 0"><div><div class="k">Wins</div><div class="v up" id="wins">0</div></div><div><div class="k">Losses</div><div class="v down" id="losses">0</div></div><div><div class="k">Ties</div><div class="v flat" id="ties">0</div></div></div>
+<div class="k">ACTIVITY LOG</div><div class="log" id="log"><div>Ready. Start the scanner to monitor signals.</div></div></div>
+<div class="panel wide"><b>Recent paper trades</b><div class="tablewrap"><table class="table"><thead><tr><th>Time</th><th>Market</th><th>Direction</th><th>Entry</th><th>Exit</th><th>Result</th></tr></thead><tbody id="history"><tr><td colspan="6" class="k">No paper trades yet.</td></tr></tbody></table></div></div></section>
+<div class="foot">Important: this build does not place real orders and does not connect to a trading account. Paper results are a simplified simulation (win = +70% of stake, loss = −100%, tie = refund), not actual Deriv contract payouts. Live trading would require a properly registered Deriv application and secure demo-account authorisation; never paste an API token into an untrusted page. No bot can guarantee profits.</div>
+</main>
+<script>
+(()=>{'use strict';
+const WS_URL='wss://api.derivws.com/trading/v1/options/ws/public';
+const MAX_SCAN=12, SETTLE_TICKS=5, COOLDOWN_MS=15000, PAYOUT=0.7, ALL='__all__';
+let ws=null, retry=0, reconnectTimer=null, pingTimer=null, renderQueued=false;
+let all=[], quotes={}, ticks={}, pipSize={}, lastSig={}, subscribed=new Set();
+let running=false, done=0, wins=0, losses=0, ties=0, balance=1000, pnl=0, openPaper=null, lastTradeAt=0;
+const $=id=>document.getElementById(id);
+const money=n=>(n<0?'-':'')+'$'+Math.abs(Number(n)).toFixed(2);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=id=>{const v=Number($(id).value);return Number.isFinite(v)?v:0};
+
+function log(s){const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString()+' · '+s;const l=$('log');l.prepend(d);while(l.children.length>80)l.lastChild.remove()}
+function setStatus(s){$('status').textContent=s}
+function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
+
+/* ---------- symbols ---------- */
+function group(s){const m=(s.market||'').toLowerCase(),sub=(s.submarket||'').toLowerCase(),name=(s.display_name||'').toLowerCase();
+  if(m.includes('forex')||sub.includes('forex')||name.includes('/'))return'forex';
+  if(m.includes('synthetic')||sub.includes('synthetic')||/volatility|boom|crash|step|jump|range break/.test(name))return'synthetic';
+  return'other'}
+const isOpen=s=>s.exchange_is_open!==0;
+function filtered(){const g=$('market').value;return all.filter(s=>g==='both'?['forex','synthetic'].includes(group(s)):group(s)===g)}
+function visible(){return filtered().slice(0,MAX_SCAN)}
+function decimals(sym){
+  if(pipSize[sym]!=null)return pipSize[sym];
+  const s=all.find(x=>x.symbol===sym);
+  if(s&&Number(s.pip)>0)return Math.max(0,Math.round(-Math.log10(Number(s.pip))));
+  return 4}
+
+function renderSymbols(){
+  const prev=$('symbol').value,list=filtered();
+  const sel=$('symbol');sel.innerHTML='';
+  const a=document.createElement('option');a.value=ALL;a.textContent='All listed (scan up to '+MAX_SCAN+')';sel.append(a);
+  list.forEach(s=>{const o=document.createElement('option');o.value=s.symbol;o.textContent=s.display_name+' ('+s.symbol+')'+(isOpen(s)?'':' – market closed');sel.append(o)});
+  sel.value=[...sel.options].some(o=>o.value===prev)?prev:ALL;
+  renderRows()}
+
+/* ---------- subscriptions ---------- */
+function wanted(){
+  const v=$('symbol').value,set=new Set();
+  if(v===ALL)visible().filter(isOpen).forEach(s=>set.add(s.symbol));
+  else{const s=all.find(x=>x.symbol===v);if(s&&isOpen(s))set.add(v)}
+  if(openPaper)set.add(openPaper.symbol); // keep settling an open paper trade
+  return set}
+function syncSubs(){
+  if(!ws||ws.readyState!==1||!all.length)return;
+  const want=wanted();
+  if(want.size===subscribed.size&&[...want].every(x=>subscribed.has(x)))return;
+  send({forget_all:'ticks'});subscribed.clear();
+  want.forEach(sym=>{send({ticks:sym,subscribe:1});subscribed.add(sym)});
+  log('Watching '+want.size+' instrument'+(want.size===1?'':'s')+'.');
+  const v=$('symbol').value,s=all.find(x=>x.symbol===v);
+  if(v!==ALL&&s&&!isOpen(s))setStatus(s.display_name+' is closed right now. Pick another instrument or a Synthetic Index.');
+  else if(!want.size)setStatus('No open markets in this group right now. Forex is closed on weekends; Synthetic Indices run 24/7.')}
+
+/* ---------- signal ---------- */
+function signal(a){
+  if(a.length<12)return'WAIT';
+  const short=a.slice(-5).reduce((x,y)=>x+y,0)/5,long=a.slice(-12).reduce((x,y)=>x+y,0)/12,diff=(short-long)/long;
+  if(diff>0.00002)return'OVER';if(diff<-0.00002)return'UNDER';return'WAIT'}
+function trend(a){if(a.length<2)return'—';const w=a.slice(-20);return w[w.length-1]>w[0]?'Rising':w[w.length-1]<w[0]?'Falling':'Flat'}
+
+/* ---------- rendering ---------- */
+function renderRows(){
+  if(renderQueued)return;renderQueued=true;
+  requestAnimationFrame(()=>{renderQueued=false;
+    const list=visible(),tb=$('quotes');tb.innerHTML='';
+    list.forEach(s=>{
+      const q=quotes[s.symbol],t=ticks[s.symbol]||[],open=isOpen(s),watched=subscribed.has(s.symbol);
+      const sig=!open?'CLOSED':!watched?'—':signal(t);
+      const cls=sig==='OVER'?'up':sig==='UNDER'?'down':'';
+      const tr=document.createElement('tr');
+      tr.innerHTML='<td>'+esc(s.display_name)+'</td><td>'+(q!=null?Number(q).toFixed(decimals(s.symbol)):'—')+'</td><td class="'+cls+'">'+sig+'</td><td>'+(watched?trend(t):'—')+'</td>';
+      tb.append(tr)});
+    if(!list.length)tb.innerHTML='<tr><td colspan="4" class="k">No matching symbols available.</td></tr>'})}
+
+function updateStats(){
+  $('balance').textContent=money(balance);
+  $('pnl').textContent=(pnl>0?'+':'')+money(pnl);$('pnl').className='v '+(pnl>=0?'teal':'down');
+  $('trades').textContent=done+' / '+$('maxtrades').value;
+  $('wins').textContent=wins;$('losses').textContent=losses;$('ties').textContent=ties;
+  const decided=wins+losses;$('winrate').textContent=decided?Math.round(wins/decided*100)+'%':'—'}
+
+function addHistory(dir,entry,exit,result,name,sym){
+  const h=$('history');if(h.querySelector('td[colspan]'))h.innerHTML='';
+  const d=decimals(sym),tr=document.createElement('tr');
+  tr.innerHTML='<td>'+new Date().toLocaleTimeString()+'</td><td>'+esc(name)+'</td><td>'+dir+'</td><td>'+Number(entry).toFixed(d)+'</td><td>'+Number(exit).toFixed(d)+'</td><td class="'+(result>0?'up':result<0?'down':'flat')+'">'+(result>0?'+':'')+money(result)+(result===0?' (tie)':'')+'</td>';
+  h.prepend(tr);while(h.children.length>20)h.lastChild.remove()}
+
+/* ---------- paper trading ---------- */
+function limitReason(){
+  const sl=num('stoploss'),tp=num('target');
+  if(done>=num('maxtrades'))return'the maximum number of paper trades was reached';
+  if(sl>0&&pnl<=-sl)return'the paper loss limit was reached';
+  if(tp>0&&pnl>=tp)return'the paper profit target was reached';
+  return''}
+
+function settle(s,price){
+  if(!openPaper||openPaper.symbol!==s.symbol)return;
+  openPaper.seen++;
+  if(openPaper.seen<SETTLE_TICKS)return;
+  const p=openPaper,start=p.entry;
+  let result=0;
+  if(price===start){ties++;}
+  else{const won=p.direction==='OVER'?price>start:price<start;
+    result=won?p.stake*PAYOUT:-p.stake;
+    if(won)wins++;else losses++}
+  balance+=result;pnl+=result;done++;
+  addHistory(p.direction,start,price,result,p.name,p.symbol);
+  log('Paper '+(result>0?'WIN':result<0?'LOSS':'TIE')+' '+money(result)+' on '+p.name+'.');
+  openPaper=null;updateStats();
+  const why=limitReason();
+  if(why&&running){running=false;setStatus('Scanner paused: '+why+'.');log('Scanner paused: '+why+'.')}
+  syncSubs()}
+
+function maybeOpen(s,sig,prev){
+  if(!running||openPaper||sig===prev||!['OVER','UNDER'].includes(sig))return;
+  if(limitReason())return;
+  const now=Date.now();if(now-lastTradeAt<COOLDOWN_MS)return;
+  const stake=num('stake');if(!(stake>=0.35)||stake>balance)return;
+  openPaper={symbol:s.symbol,name:s.display_name,direction:sig,entry:quotes[s.symbol],stake,seen:0};
+  lastTradeAt=now;
+  log('Paper '+sig+' on '+s.display_name+' at '+Number(openPaper.entry).toFixed(decimals(s.symbol))+'. Settles after '+SETTLE_TICKS+' ticks.')}
+
+function onTick(t){
+  const sym=t.symbol,price=Number(t.quote);if(!sym||!Number.isFinite(price))return;
+  if(t.pip_size!=null)pipSize[sym]=Number(t.pip_size);
+  quotes[sym]=price;
+  const a=ticks[sym]=ticks[sym]||[];a.push(price);if(a.length>100)a.shift();
+  const s=all.find(x=>x.symbol===sym);if(!s)return;
+  settle(s,price);                         // settle first so a trade never counts its own entry tick
+  const sig=signal(a),prev=lastSig[sym];lastSig[sym]=sig;
+  maybeOpen(s,sig,prev);
+  renderRows()}
+
+/* ---------- connection ---------- */
+function setConn(text,ok){const c=$('connection');c.textContent=text;c.className='pill'+(ok?'':' bad')}
+function connect(){
+  clearTimeout(reconnectTimer);
+  try{ws=new WebSocket(WS_URL)}catch(e){setStatus('WebSocket is not available in this browser.');return}
+  ws.onopen=()=>{
+    retry=0;subscribed.clear();setConn('CONNECTED',true);
+    setStatus('Connected. Loading active Forex and Synthetic symbols…');
+    send({active_symbols:'full',req_id:1});
+    clearInterval(pingTimer);pingTimer=setInterval(()=>send({ping:1}),30000)};
+  ws.onmessage=e=>{
+    let d;try{d=JSON.parse(e.data)}catch{return}
+    if(d.error){
+      log('API: '+d.error.message);
+      if(d.error.code!=='AlreadySubscribed')setStatus(d.error.message);
+      return}
+    if(d.msg_type==='active_symbols'){
+      all=(d.active_symbols||[]).filter(s=>s.is_trading_suspended!==1);
+      renderSymbols();
+      log('Loaded '+all.length+' active symbols.');
+      setStatus('Public market data connected. Choose an instrument and start the scanner.');
+      syncSubs()}
+    else if(d.msg_type==='tick'&&d.tick)onTick(d.tick)};
+  ws.onclose=()=>{
+    clearInterval(pingTimer);subscribed.clear();setConn('RECONNECTING…',false);
+    const wait=Math.min(30000,1000*2**retry++);
+    setStatus('Connection lost. Reconnecting in '+Math.round(wait/1000)+'s…');
+    reconnectTimer=setTimeout(connect,wait)};
+  ws.onerror=()=>{setConn('CONNECTION ERROR',false)}}
+
+/* ---------- controls ---------- */
+$('market').onchange=()=>{renderSymbols();syncSubs()};
+$('symbol').onchange=()=>{syncSubs();renderRows()};
+$('start').onclick=()=>{
+  if(!ws||ws.readyState!==1){log('Not connected to market data.');setStatus('Not connected yet. Waiting for market data.');return}
+  if(!all.length){log('Waiting for active symbols.');return}
+  const why=limitReason();
+  if(why){setStatus('Cannot start: '+why+'. Reset paper stats or raise the limits.');log('Start blocked: '+why+'.');return}
+  running=true;syncSubs();
+  log('Scanner started in PAPER mode. No real orders will be placed.');
+  setStatus('Scanner running in paper mode. Watching '+$('symbol').selectedOptions[0].text+'.')};
+$('stop').onclick=()=>{
+  running=false;log('Scanner stopped.'+(openPaper?' The open paper trade will still settle.':''));
+  setStatus('Scanner stopped.')};
+$('reset').onclick=()=>{
+  running=false;done=wins=losses=ties=0;pnl=0;balance=1000;openPaper=null;lastTradeAt=0;lastSig={};
+  $('history').innerHTML='<tr><td colspan="6" class="k">No paper trades yet.</td></tr>';
+  updateStats();log('Paper statistics reset.');setStatus('Paper statistics reset. Press Start to scan again.');syncSubs()};
+$('maxtrades').oninput=updateStats;
+updateStats();connect();
+})();
+</script></body></html>
